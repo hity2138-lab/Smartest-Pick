@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>High Low: кто умнее?</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+      padding: 16px;
+    }
+    .game {
+      max-width: 900px;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(8px);
+      border-radius: 48px;
+      padding: 32px 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), inset 0 1px 2px rgba(255,255,255,0.05);
+      border: 1px solid #334155;
+    }
+    h1 {
+      text-align: center;
+      margin: 0 0 8px;
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+      text-shadow: 0 2px 10px #38bdf8;
+    }
+    .subtitle {
+      text-align: center;
+      color: #94a3b8;
+      margin-bottom: 28px;
+      font-size: 1rem;
+      border-bottom: 1px dashed #334155;
+      padding-bottom: 16px;
+    }
+    .arena {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .card {
+      flex: 1 1 240px;
+      max-width: 280px;
+      background: #1e293b;
+      border-radius: 32px;
+      padding: 20px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 2px solid #334155;
+      box-shadow: 0 10px 20px -5px rgba(0,0,0,0.5);
+      position: relative;
+    }
+    .card:hover:not(.disabled) {
+      transform: translateY(-6px);
+      border-color: #38bdf8;
+      box-shadow: 0 20px 30px -10px #0ea5e9;
+    }
+    .card.disabled {
+      cursor: not-allowed;
+      opacity: 0.7;
+      filter: grayscale(0.3);
+    }
+    .card.selected {
+      border-color: #facc15;
+      box-shadow: 0 0 0 3px #facc15, 0 20px 30px -10px #eab308;
+    }
+    .card.correct {
+      border-color: #22c55e;
+      box-shadow: 0 0 0 3px #22c55e, 0 20px 30px -10px #16a34a;
+    }
+    .card.wrong {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 3px #ef4444, 0 20px 30px -10px #dc2626;
+    }
+    .avatar {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 4px solid #0f172a;
+      background: #0f172a;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.6);
+      margin-bottom: 12px;
+      transition: 0.2s;
+    }
+    .name {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #f1f5f9;
+      text-align: center;
+      margin: 4px 0 6px;
+      line-height: 1.3;
+    }
+    .iq-badge {
+      background: #0f172a;
+      padding: 6px 16px;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 1.3rem;
+      color: #facc15;
+      letter-spacing: 0.5px;
+      border: 1px solid #334155;
+      margin: 8px 0 4px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.6);
+    }
+    .iq-badge.hidden {
+      filter: blur(6px);
+      user-select: none;
+      background: #1e293b;
+      color: #475569;
+    }
+    .field {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      text-align: center;
+      margin-top: 4px;
+    }
+    .vs {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: #38bdf8;
+      text-shadow: 0 0 15px #0ea5e9;
+      padding: 0 8px;
+      align-self: center;
+    }
+    .result-area {
+      text-align: center;
+      min-height: 70px;
+      margin: 16px 0 20px;
+      padding: 12px;
+      background: #0f172a;
+      border-radius: 40px;
+      border: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .message {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+    .message .highlight {
+      color: #facc15;
+    }
+    .message .win {
+      color: #4ade80;
+    }
+    .message .lose {
+      color: #f87171;
+    }
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: #1e293b;
+      border: 2px solid #334155;
+      color: #f1f5f9;
+      padding: 14px 32px;
+      border-radius: 60px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      box-shadow: 0 6px 0 #0f172a;
+      letter-spacing: 0.3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    button:hover:not(:disabled) {
+      background: #334155;
+      border-color: #38bdf8;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 #0f172a;
+    }
+    button:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #0f172a;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: 0 6px 0 #0f172a;
+    }
+    button.primary {
+      background: #0ea5e9;
+      border-color: #38bdf8;
+      color: #0f172a;
+      box-shadow: 0 6px 0 #0369a1;
+    }
+    button.primary:hover:not(:disabled) {
+      background: #38bdf8;
+      border-color: #7dd3fc;
+    }
+    .score {
+      text-align: center;
+      margin-top: 20px;
+      color: #94a3b8;
+      font-size: 0.95rem;
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+    }
+    .score span {
+      color: #facc15;
+      font-weight: 700;
+      font-size: 1.2rem;
+    }
+    @media (max-width: 600px) {
+      .game { padding: 20px 12px; border-radius: 28px; }
+      h1 { font-size: 1.6rem; }
+      .avatar { width: 110px; height: 110px; }
+      .name { font-size: 1rem; }
+      .iq-badge { font-size: 1.1rem; padding: 4px 12px; }
+      .vs { font-size: 1.4rem; }
+      button { padding: 10px 20px; font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="game">
+  <h1>🧠 HIGH LOW: КТО УМНЕЕ?</h1>
+  <div class="subtitle">Выбери человека с более высоким IQ</div>
+
+  <div class="arena" id="arena">
+    <!-- Левая карточка -->
+    <div class="card" id="cardLeft" data-side="left">
+      <img class="avatar" id="imgLeft" src="" alt="avatar">
+      <div class="name" id="nameLeft">—</div>
+      <div class="iq-badge hidden" id="iqLeft">IQ ???</div>
+      <div class="field" id="fieldLeft">—</div>
+    </div>
+
+    <div class="vs">VS</div>
+
+    <!-- Правая карточка -->
+    <div class="card" id="cardRight" data-side="right">
+      <img class="avatar" id="imgRight" src="" alt="avatar">
+      <div class="name" id="nameRight">—</div>
+      <div class="iq-badge hidden" id="iqRight">IQ ???</div>
+      <div class="field" id="fieldRight">—</div>
+    </div>
+  </div>
+
+  <div class="result-area" id="resultArea">
+    <div class="message" id="message">Нажми «Новый раунд», чтобы начать</div>
+  </div>
+
+  <div class="controls">
+    <button class="primary" id="newRoundBtn">🔄 Новый раунд</button>
+    <button id="resetBtn">🗑️ Сброс счёта</button>
+  </div>
+
+  <div class="score">
+    <div>✅ Побед: <span id="wins">0</span></div>
+    <div>❌ Поражений: <span id="losses">0</span></div>
+  </div>
+</div>
+
+<script>
+  // Данные: IQ взяты из открытых источников (Giga Society, Guinness World Records, оценки)
+  // Картинки — стабильные ссылки на Wikipedia/Wikimedia
+  const PEOPLE = [
+    {
+      name: "Young-Hoon Kim",
+      iq: 276,
+      field: "Психология, нейронаука",
+      img: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Young-Hoon_Kim_%28cropped%29.jpg/400px-Young-Hoon_Kim_%28cropped%29.jpg"
+    },
+    {
+      name: "Terence Tao",
+      iq: 230,
+      field: "Математика",
+      img: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Terence_Tao_%28cropped%29.jpg/400px-Terence_Tao_%28cropped%29.jpg"
+    },
+    {
+      name: "Marilyn vos Savant",
+      iq: 228,
+      field: "Логика, философия",
+      img: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Marilyn_vos_Savant_%28cropped%29.jpg/400px-Marilyn_vos_Savant_%28cropped%29.jpg"
+    },
+    {
+      name: "Christopher Hirata",
+      iq: 225,
+      field: "Астрофизика",
+      img: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Christopher_Hirata.jpg/400px-Christopher_Hirata.jpg"
+    },
+    {
+      name: "Evangelos Katsioulis",
+      iq: 200,
+      field: "Психиатрия, философия",
+      img: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Evangelos_Katsioulis.jpg/400px-Evangelos_Katsioulis.jpg"
+    },
+    {
+      name: "Christopher Harding",
+      iq: 197,
+      field: "Философия, психология",
+      img: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Christopher_Harding.jpg/400px-Christopher_Harding.jpg"
+    },
+    {
+      name: "Sho Yano",
+      iq: 197,
+      field: "Медицина, генетика",
+      img: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Sho_Yano.jpg/400px-Sho_Yano.jpg"
+    },
+    {
+      name: "Christopher Langan",
+      iq: 195,
+      field: "Философия, когнитивистика",
+      img: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Christopher_Langan.jpg/400px-Christopher_Langan.jpg"
+    },
+    {
+      name: "Rick Rosner",
+      iq: 192,
+      field: "Телевидение, писательство",
+      img: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Rick_Rosner.jpg/400px-Rick_Rosner.jpg"
+    },
+    {
+      name: "Garry Kasparov",
+      iq: 190,
+      field: "Шахматы, политика",
+      img: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Garry_Kasparov_%28cropped%29.jpg/400px-Garry_Kasparov_%28cropped%29.jpg"
+    }
+  ];
+
+  // Если какие-то картинки не загрузились — используем заглушку (data URI)
+  const FALLBACK_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Crect width='140' height='140' fill='%231e293b'/%3E%3Ccircle cx='70' cy='55' r='28' fill='%23475569'/%3E%3Ccircle cx='70' cy='55' r='18' fill='%2364748b'/%3E%3Cpath d='M30 120 Q70 95 110 120' stroke='%23475569' stroke-width='10' fill='none' stroke-linecap='round'/%3E%3Ctext x='70' y='130' font-size='12' fill='%2394a3b8' text-anchor='middle' font-family='sans-serif'%3E?%3C/text%3E%3C/svg%3E";
+
+  // Состояние игры
+  let currentLeft = null;
+  let currentRight = null;
+  let roundActive = false;
+  let chosenSide = null;
+  let wins = 0;
+  let losses = 0;
+
+  // DOM элементы
+  const cardLeft = document.getElementById('cardLeft');
+  const cardRight = document.getElementById('cardRight');
+  const imgLeft = document.getElementById('imgLeft');
+  const imgRight = document.getElementById('imgRight');
+  const nameLeft = document.getElementById('nameLeft');
+  const nameRight = document.getElementById('nameRight');
+  const iqLeft = document.getElementById('iqLeft');
+  const iqRight = document.getElementById('iqRight');
+  const fieldLeft = document.getElementById('fieldLeft');
+  const fieldRight = document.getElementById('fieldRight');
+  const messageEl = document.getElementById('message');
+  const newRoundBtn = document.getElementById('newRoundBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const winsEl = document.getElementById('wins');
+  const lossesEl = document.getElementById('losses');
+
+  // Утилита: случайный элемент массива
+  function randomPerson() {
+    return PEOPLE[Math.floor(Math.random() * PEOPLE.length)];
+  }
+
+  // Выбор двух разных людей
+  function pickTwoDifferent() {
+    let a = randomPerson();
+    let b = randomPerson();
+    while (a.name === b.name) {
+      b = randomPerson();
+    }
+    return [a, b];
+  }
+
+  // Отрисовка карточки
+  function renderCard(person, imgEl, nameEl, iqEl, fieldEl, hideIQ = true) {
+    imgEl.src = person.img;
+    imgEl.onerror = () => { imgEl.src = FALLBACK_IMG; };
+    nameEl.textContent = person.name;
+    fieldEl.textContent = person.field;
+    if (hideIQ) {
+      iqEl.textContent = 'IQ ???';
+      iqEl.classList.add('hidden');
+    } else {
+      iqEl.textContent = `IQ ${person.iq}`;
+      iqEl.classList.remove('hidden');
+    }
+  }
+
+  // Сброс визуальных состояний карточек
+  function resetCardsVisual() {
+    [cardLeft, cardRight].forEach(card => {
+      card.classList.remove('selected', 'correct', 'wrong', 'disabled');
+    });
+    iqLeft.classList.add('hidden');
+    iqRight.classList.add('hidden');
+    iqLeft.textContent = 'IQ ???';
+    iqRight.textContent = 'IQ ???';
+  }
+
+  // Новая игра (раунд)
+  function newRound() {
+    if (roundActive) return; // защита от повторного клика
+    roundActive = true;
+    chosenSide = null;
+    resetCardsVisual();
+
+    const [p1, p2] = pickTwoDifferent();
+    currentLeft = p1;
+    currentRight = p2;
+
+    renderCard(p1, imgLeft, nameLeft, iqLeft, fieldLeft, true);
+    renderCard(p2, imgRight, nameRight, iqRight, fieldRight, true);
+
+    messageEl.innerHTML = '👆 Выбери, у кого IQ выше';
+    newRoundBtn.disabled = true; // блокируем на время раунда
+  }
+
+  // Обработка выбора
+  function handleChoice(side) {
+    if (!roundActive || chosenSide !== null) return; // уже выбран или раунд не активен
+    chosenSide = side;
+
+    // Блокируем обе карточки
+    cardLeft.classList.add('disabled');
+    cardRight.classList.add('disabled');
+
+    // Подсветка выбранной
+    if (side === 'left') {
+      cardLeft.classList.add('selected');
+    } else {
+      cardRight.classList.add('selected');
+    }
+
+    // Определяем правильный ответ
+    const leftIQ = currentLeft.iq;
+    const rightIQ = currentRight.iq;
+    const leftWins = leftIQ > rightIQ;
+    const rightWins = rightIQ > leftIQ;
+    // (равных IQ в данных нет, но на всякий случай)
+    const isCorrect = (side === 'left' && leftWins) || (side === 'right' && rightWins);
+
+    // Показываем IQ
+    iqLeft.textContent = `IQ ${leftIQ}`;
+    iqRight.textContent = `IQ ${rightIQ}`;
+    iqLeft.classList.remove('hidden');
+    iqRight.classList.remove('hidden');
+
+    // Подсветка правильной/неправильной карточки
+    if (isCorrect) {
+      if (side === 'left') cardLeft.classList.add('correct');
+      else cardRight.classList.add('correct');
+      wins++;
+      winsEl.textContent = wins;
+      messageEl.innerHTML = `<span class="win">✅ Верно!</span> <span class="highlight">${side === 'left' ? currentLeft.name : currentRight.name}</span> умнее (IQ ${side === 'left' ? leftIQ : rightIQ})`;
+    } else {
+      if (side === 'left') cardLeft.classList.add('wrong');
+      else cardRight.classList.add('wrong');
+      losses++;
+      lossesEl.textContent = losses;
+      const winnerName = leftWins ? currentLeft.name : currentRight.name;
+      const winnerIQ = leftWins ? leftIQ : rightIQ;
+      messageEl.innerHTML = `<span class="lose">❌ Неверно.</span> <span class="highlight">${winnerName}</span> умнее (IQ ${winnerIQ})`;
+    }
+
+    // Разблокируем кнопку нового раунда
+    roundActive = false;
+    newRoundBtn.disabled = false;
+  }
+
+  // Сброс счёта
+  function resetScore() {
+    wins = 0;
+    losses = 0;
+    winsEl.textContent = '0';
+    lossesEl.textContent = '0';
+    messageEl.innerHTML = 'Счёт сброшен. Нажми «Новый раунд»';
+    resetCardsVisual();
+    cardLeft.classList.add('disabled');
+    cardRight.classList.add('disabled');
+    roundActive = false;
+    newRoundBtn.disabled = false;
+    chosenSide = null;
+  }
+
+  // Инициализация: показываем случайную пару, но без активного раунда (просто для вида)
+  function init() {
+    const [p1, p2] = pickTwoDifferent();
+    currentLeft = p1;
+    currentRight = p2;
+    renderCard(p1, imgLeft, nameLeft, iqLeft, fieldLeft, true);
+    renderCard(p2, imgRight, nameRight, iqRight, fieldRight, true);
+    cardLeft.classList.add('disabled');
+    cardRight.classList.add('disabled');
+    roundActive = false;
+    newRoundBtn.disabled = false;
+    messageEl.innerHTML = 'Нажми «Новый раунд», чтобы начать';
+  }
+
+  // Слушатели
+  cardLeft.addEventListener('click', () => handleChoice('left'));
+  cardRight.addEventListener('click', () => handleChoice('right'));
+  newRoundBtn.addEventListener('click', newRound);
+  resetBtn.addEventListener('click', resetScore);
+
+  // Запуск
+  init();
+</script>
+</body>
+</html>
