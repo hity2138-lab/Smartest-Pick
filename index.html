@@ -209,16 +209,6 @@
       transform: none;
       box-shadow: 0 6px 0 #0f172a;
     }
-    button.primary {
-      background: #0ea5e9;
-      border-color: #38bdf8;
-      color: #0f172a;
-      box-shadow: 0 6px 0 #0369a1;
-    }
-    button.primary:hover:not(:disabled) {
-      background: #38bdf8;
-      border-color: #7dd3fc;
-    }
     .score {
       text-align: center;
       margin-top: 20px;
@@ -250,7 +240,6 @@
   <div class="subtitle">Выбери человека с более высоким IQ</div>
 
   <div class="arena" id="arena">
-    <!-- Левая карточка -->
     <div class="card" id="cardLeft" data-side="left">
       <img class="avatar" id="imgLeft" src="" alt="avatar">
       <div class="name" id="nameLeft">—</div>
@@ -260,7 +249,6 @@
 
     <div class="vs">VS</div>
 
-    <!-- Правая карточка -->
     <div class="card" id="cardRight" data-side="right">
       <img class="avatar" id="imgRight" src="" alt="avatar">
       <div class="name" id="nameRight">—</div>
@@ -270,23 +258,20 @@
   </div>
 
   <div class="result-area" id="resultArea">
-    <div class="message" id="message">Нажми «Новый раунд», чтобы начать</div>
+    <div class="message" id="message">👆 Выбери, у кого IQ выше</div>
   </div>
 
   <div class="controls">
-    <button class="primary" id="newRoundBtn">🔄 Новый раунд</button>
     <button id="resetBtn">🗑️ Сброс счёта</button>
   </div>
 
   <div class="score">
-    <div>✅ Побед: <span id="wins">0</span></div>
-    <div>❌ Поражений: <span id="losses">0</span></div>
+    <div>✅ Очки: <span id="wins">0</span></div>
+    <div>❌ Промахи: <span id="losses">0</span></div>
   </div>
 </div>
 
 <script>
-  // Данные: IQ взяты из открытых источников (Giga Society, Guinness World Records, оценки)
-  // Картинки — стабильные ссылки на Wikipedia/Wikimedia
   const PEOPLE = [
     {
       name: "Young-Hoon Kim",
@@ -350,18 +335,16 @@
     }
   ];
 
-  // Если какие-то картинки не загрузились — используем заглушку (data URI)
   const FALLBACK_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Crect width='140' height='140' fill='%231e293b'/%3E%3Ccircle cx='70' cy='55' r='28' fill='%23475569'/%3E%3Ccircle cx='70' cy='55' r='18' fill='%2364748b'/%3E%3Cpath d='M30 120 Q70 95 110 120' stroke='%23475569' stroke-width='10' fill='none' stroke-linecap='round'/%3E%3Ctext x='70' y='130' font-size='12' fill='%2394a3b8' text-anchor='middle' font-family='sans-serif'%3E?%3C/text%3E%3C/svg%3E";
 
-  // Состояние игры
   let currentLeft = null;
   let currentRight = null;
   let roundActive = false;
   let chosenSide = null;
   let wins = 0;
   let losses = 0;
+  let nextRoundTimer = null;
 
-  // DOM элементы
   const cardLeft = document.getElementById('cardLeft');
   const cardRight = document.getElementById('cardRight');
   const imgLeft = document.getElementById('imgLeft');
@@ -373,17 +356,14 @@
   const fieldLeft = document.getElementById('fieldLeft');
   const fieldRight = document.getElementById('fieldRight');
   const messageEl = document.getElementById('message');
-  const newRoundBtn = document.getElementById('newRoundBtn');
   const resetBtn = document.getElementById('resetBtn');
   const winsEl = document.getElementById('wins');
   const lossesEl = document.getElementById('losses');
 
-  // Утилита: случайный элемент массива
   function randomPerson() {
     return PEOPLE[Math.floor(Math.random() * PEOPLE.length)];
   }
 
-  // Выбор двух разных людей
   function pickTwoDifferent() {
     let a = randomPerson();
     let b = randomPerson();
@@ -393,7 +373,6 @@
     return [a, b];
   }
 
-  // Отрисовка карточки
   function renderCard(person, imgEl, nameEl, iqEl, fieldEl, hideIQ = true) {
     imgEl.src = person.img;
     imgEl.onerror = () => { imgEl.src = FALLBACK_IMG; };
@@ -408,7 +387,6 @@
     }
   }
 
-  // Сброс визуальных состояний карточек
   function resetCardsVisual() {
     [cardLeft, cardRight].forEach(card => {
       card.classList.remove('selected', 'correct', 'wrong', 'disabled');
@@ -419,9 +397,11 @@
     iqRight.textContent = 'IQ ???';
   }
 
-  // Новая игра (раунд)
   function newRound() {
-    if (roundActive) return; // защита от повторного клика
+    if (nextRoundTimer) {
+      clearTimeout(nextRoundTimer);
+      nextRoundTimer = null;
+    }
     roundActive = true;
     chosenSide = null;
     resetCardsVisual();
@@ -434,40 +414,30 @@
     renderCard(p2, imgRight, nameRight, iqRight, fieldRight, true);
 
     messageEl.innerHTML = '👆 Выбери, у кого IQ выше';
-    newRoundBtn.disabled = true; // блокируем на время раунда
   }
 
-  // Обработка выбора
   function handleChoice(side) {
-    if (!roundActive || chosenSide !== null) return; // уже выбран или раунд не активен
+    if (!roundActive || chosenSide !== null) return;
     chosenSide = side;
+    roundActive = false;
 
-    // Блокируем обе карточки
     cardLeft.classList.add('disabled');
     cardRight.classList.add('disabled');
 
-    // Подсветка выбранной
-    if (side === 'left') {
-      cardLeft.classList.add('selected');
-    } else {
-      cardRight.classList.add('selected');
-    }
+    if (side === 'left') cardLeft.classList.add('selected');
+    else cardRight.classList.add('selected');
 
-    // Определяем правильный ответ
     const leftIQ = currentLeft.iq;
     const rightIQ = currentRight.iq;
     const leftWins = leftIQ > rightIQ;
     const rightWins = rightIQ > leftIQ;
-    // (равных IQ в данных нет, но на всякий случай)
     const isCorrect = (side === 'left' && leftWins) || (side === 'right' && rightWins);
 
-    // Показываем IQ
     iqLeft.textContent = `IQ ${leftIQ}`;
     iqRight.textContent = `IQ ${rightIQ}`;
     iqLeft.classList.remove('hidden');
     iqRight.classList.remove('hidden');
 
-    // Подсветка правильной/неправильной карточки
     if (isCorrect) {
       if (side === 'left') cardLeft.classList.add('correct');
       else cardRight.classList.add('correct');
@@ -484,48 +454,33 @@
       messageEl.innerHTML = `<span class="lose">❌ Неверно.</span> <span class="highlight">${winnerName}</span> умнее (IQ ${winnerIQ})`;
     }
 
-    // Разблокируем кнопку нового раунда
-    roundActive = false;
-    newRoundBtn.disabled = false;
+    nextRoundTimer = setTimeout(() => {
+      nextRoundTimer = null;
+      newRound();
+    }, 2000);
   }
 
-  // Сброс счёта
   function resetScore() {
+    if (nextRoundTimer) {
+      clearTimeout(nextRoundTimer);
+      nextRoundTimer = null;
+    }
     wins = 0;
     losses = 0;
     winsEl.textContent = '0';
     lossesEl.textContent = '0';
-    messageEl.innerHTML = 'Счёт сброшен. Нажми «Новый раунд»';
     resetCardsVisual();
-    cardLeft.classList.add('disabled');
-    cardRight.classList.add('disabled');
+    messageEl.innerHTML = 'Счёт сброшен. Раунд начнётся автоматически';
     roundActive = false;
-    newRoundBtn.disabled = false;
     chosenSide = null;
+    setTimeout(() => newRound(), 300);
   }
 
-  // Инициализация: показываем случайную пару, но без активного раунда (просто для вида)
-  function init() {
-    const [p1, p2] = pickTwoDifferent();
-    currentLeft = p1;
-    currentRight = p2;
-    renderCard(p1, imgLeft, nameLeft, iqLeft, fieldLeft, true);
-    renderCard(p2, imgRight, nameRight, iqRight, fieldRight, true);
-    cardLeft.classList.add('disabled');
-    cardRight.classList.add('disabled');
-    roundActive = false;
-    newRoundBtn.disabled = false;
-    messageEl.innerHTML = 'Нажми «Новый раунд», чтобы начать';
-  }
-
-  // Слушатели
   cardLeft.addEventListener('click', () => handleChoice('left'));
   cardRight.addEventListener('click', () => handleChoice('right'));
-  newRoundBtn.addEventListener('click', newRound);
   resetBtn.addEventListener('click', resetScore);
 
-  // Запуск
-  init();
+  newRound();
 </script>
 </body>
 </html>
